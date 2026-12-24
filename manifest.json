@@ -1,0 +1,9 @@
+{
+  "id":"liquid-obsidian",
+  "name":"Liquid Obsidian",
+  "version":"1.0.0",
+  "minAppVersion":"1.8.0",
+  "author":"Nicolas-Prn",
+  "description":"Native macOS glass and a personal reading dashboard.",
+  "isDesktopOnly":true
+}
