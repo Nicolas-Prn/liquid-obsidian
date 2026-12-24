@@ -1,28 +1,15 @@
 const {Plugin, PluginSettingTab, Setting, setIcon, getAllTags, Notice} = require('obsidian')
 
-// A deterministic ridge line keeps the landscape still across refreshes.
-function landscape(el, seed=0) {
-  const svg=el.createSvg('svg',{attr:{viewBox:'0 0 1000 240',preserveAspectRatio:'none','aria-hidden':'true'}})
-  for(let n=0;n<6;n++){
-    let d='M0 250'
-    for(let i=0;i<=1000;i+=2){
-      const x=i+seed*179+n*98
-      const y=141+n*17-95*Math.pow(i/1000,3)+
-        [115,42,19,7,3,1].reduce((a,p)=>a+Math.sin(x/p+n)*Math.pow(p,.72),0)
-      d+=' L'+i+' '+Math.round(y)
-    }
-    svg.createSvg('path',{attr:{d:d+' V250Z',fill:'currentColor',opacity:.14+n*.086}})
-  }
-}
 function button(parent,label,icon,fn,cls=''){
-  const b=parent.createEl('button',{cls,attr:{'aria-label':label,title:label}})
-  if(icon)setIcon(b.createSpan(),icon)
+  const b=parent.createEl('button',{cls,attr:{'aria-label':label}})
+  if(icon)setIcon(b.createSpan('lq-icon'),icon)
   b.onclick=fn
   return b
 }
 module.exports=class Liquid extends Plugin{
   async onload(){
     this.cfg={clarity:50,home:'Home.md',folders:[],bases:[],...await this.loadData()}
+    this.revision=0
     this.raw=new WeakSet()
     this.windows=new Map()
     const plugin=this
@@ -41,7 +28,7 @@ module.exports=class Liquid extends Plugin{
             .onChange(value=>{
               plugin.cfg[key]=key==='folders'?value.split('|').map(x=>x.trim()).filter(Boolean):value.trim()
               plugin.saveData(plugin.cfg)
-              plugin.sync()
+              plugin.revision++; plugin.sync()
             }))
         }
       }
@@ -49,7 +36,7 @@ module.exports=class Liquid extends Plugin{
     let hour=new Date().getHours()
     this.registerInterval(window.setInterval(()=>{
       const now=new Date().getHours()
-      if(hour!==now){hour=now;this.sync()}
+      if(hour!==now){hour=now;this.revision++;this.sync()}
     },60000))
     const {workspace:w,vault:v,metadataCache:m}=this.app
     this.addCommand({id:'toggle',name:'Alterner entre accueil et note',callback:()=>{
@@ -68,8 +55,9 @@ module.exports=class Liquid extends Plugin{
     }})
     const update=()=>{clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),130)}
     for(const event of ['layout-change','active-leaf-change','file-open'])this.registerEvent(w.on(event,update))
-    for(const event of ['rename','create','delete','modify'])this.registerEvent(v.on(event,update))
-    this.registerEvent(m.on('resolved',update))
+    const indexChanged=()=>{this.revision++; update()}
+    for(const event of ['rename','create','delete','modify'])this.registerEvent(v.on(event,indexChanged))
+    this.registerEvent(m.on('resolved',indexChanged))
     this.registerEvent(w.on('window-open',(_,win)=>this.glass(win)))
     this.registerEvent(w.on('window-close',(_,win)=>this.windows.delete(win)))
     w.onLayoutReady(()=>{this.glass(window);this.sync()})
@@ -79,6 +67,8 @@ module.exports=class Liquid extends Plugin{
   }
   glass(win){
     if(this.windows.has(win)||process.platform!=='darwin')return
+    // Opaque Chromium windows retain stale pixels when made translucent after creation.
+    if(win!==window||!process.argv.includes('--liquid-obsidian'))return
     const body=win.document.body, bw=win.electronWindow||win.electron.remote.getCurrentWindow()
     this.tint(win)
     const original=bw.getBackgroundColor(), media=win.matchMedia('(prefers-reduced-transparency: reduce)')
@@ -87,7 +77,7 @@ module.exports=class Liquid extends Plugin{
       const mode=media.matches?null:body.hasClass('theme-dark')?'menu':'hud'
       if(mode===last)return
       last=mode
-      bw.setBackgroundColor('#00000000')
+      bw.setBackgroundColor(mode?'#00000000':body.hasClass('theme-dark')?'#191a1b':'#fafafa')
       bw.setVibrancy(mode)
       body.toggleClass('liq',!!mode)
     }
@@ -100,7 +90,7 @@ module.exports=class Liquid extends Plugin{
       body.removeClass('liq')
       body.style.removeProperty('--clarity')
       bw.setVibrancy(body.hasClass('is-translucent')?'sidebar':null)
-      bw.setBackgroundColor(original)
+      bw.setBackgroundColor(body.hasClass('is-translucent')?'#00000000':original)
     })
     paint()
   }
@@ -111,7 +101,9 @@ module.exports=class Liquid extends Plugin{
   }
   clear(el){
     el.removeClass('liq-home')
-    el.querySelector(':scope > .lq')?.remove()
+    const root=el.querySelector(':scope > .lq')
+    root?.dispose?.()
+    root?.remove()
   }
   sync(){
     this.app.workspace.iterateAllLeaves(({view})=>{
@@ -128,72 +120,272 @@ module.exports=class Liquid extends Plugin{
     const {vault:v,workspace:w,metadataCache:m}=this.app,c=this.cfg
     const open=(f,e)=>w.getLeaf(e.metaKey||e.ctrlKey?'tab':false).openFile(f)
     const page=root.createDiv('lq-page')
-    const sky=page.createDiv('lq-sky')
-    landscape(sky)
-    const hero=page.createDiv('lq-hero')
-    const date=hero.createDiv('lq-date')
-    const title=hero.createDiv('lq-title')
-    const tools=hero.createDiv('lq-tools')
-    button(tools,'Recherche','search',()=>this.app.commands.executeCommandById('switcher:open')).createSpan({text:'Rechercher   ⌘ O'})
-    button(tools,'Nouvelle note','plus',()=>this.app.commands.executeCommandById('file-explorer:new-file')).createSpan({text:'Nouvelle note'})
+    const header=page.createDiv('lq-header')
+    const name=header.createDiv()
+    const date=name.createDiv('lq-date')
+    const title=name.createDiv('lq-title')
+    const tools=header.createDiv('lq-tools')
+    button(tools,'Recherche rapide','search',()=>this.app.commands.executeCommandById('switcher:open'))
     button(tools,'Afficher la note originale','panels-top-left',()=>{this.raw.add(el);this.sync()})
-    const heading=page.createDiv('lq-head')
+    button(tools,'Nouvelle note','plus',()=>this.app.commands.executeCommandById('file-explorer:new-file'),'lq-new').createSpan({text:'Nouvelle note'})
+    const search=page.createDiv('lq-search')
+    setIcon(search.createSpan('lq-icon'),'network')
+    const input=search.createEl('input',{attr:{type:'text',placeholder:'Rechercher un concept, une note ou un tag…','aria-label':'Rechercher par concept',spellcheck:'false'}})
+    const clear=button(search,'Effacer la recherche','x',()=>{input.value='';filter();input.focus()})
+    const region=page.createDiv('lq-topics')
+    const heading=region.createDiv('lq-head')
     heading.createSpan({text:'Sujets actuels'})
-    const rail=page.createDiv('lq-rail')
-    for(const dir of [-1,1])button(heading,dir<0?'Précédent':'Suivant',dir<0?'chevron-left':'chevron-right',()=>rail.scrollBy({left:dir*rail.clientWidth*.8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))
-    const tabs=page.createDiv('lq-tabs')
-    const list=page.createDiv('lq-list')
-    let index=0
+    const counter=heading.createEl('small')
+    const prev=button(heading,'Page précédente','chevron-left',()=>turn(-1))
+    const next=button(heading,'Page suivante','chevron-right',()=>turn(1))
     const base=(parent,i)=>{
-      const f=v.getFileByPath(c.bases[i]||'')
+      const f=c.bases[i]&&v.getFileByPath(c.bases[i])
       if(f)button(parent,'Ouvrir la Base','arrow-up-right',e=>open(f,e))
     }
     base(heading,0)
-    const labels=['Épinglées','Aujourd’hui','Récentes','Images']
-    const buttons=labels.map((t,i)=>{
-      const b=button(tabs,t,null,()=>{index=i;root.refresh()})
-      b.setText(t)
-      return b
-    })
+    const rail=region.createDiv('lq-rail')
+    const lower=page.createDiv('lq-lower')
+    const section=lower.createDiv('lq-library')
+    const treeHeader=section.createDiv('lq-head')
+    const treeTitle=treeHeader.createSpan({text:'Par concept'})
+    const count=treeHeader.createEl('small')
+    const tree=section.createDiv('lq-tree')
+    const activity=lower.createDiv('lq-activity')
+    const tabs=activity.createDiv('lq-head')
+    const label=tabs.createSpan()
+    const group=tabs.createDiv('lq-picker')
     const more=tabs.createDiv()
+    const grid=activity.createDiv('lq-grid')
+    const labels=['Épinglées','Aujourd’hui','Récentes','Images']
+    const buttons=labels.map((t,i)=>button(group,t,['pin','calendar-days','history','images'][i],()=>{index=i;showNotes()}))
+    const fold=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+    const display=t=>t===t.toUpperCase()&&t.length>8?t[0]+t.slice(1).toLowerCase():t
     const recent=(a,b)=>b.stat.mtime-a.stat.mtime
-    const clock=ms=>new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
-    root.refresh=()=>{
-      const now=new Date(),h=now.getHours()
-      date.setText(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))
-      title.setText((h<5||h>=18?'Bonsoir':'Bonjour')+(c.name?', '+c.name:'')+'.')
-      const files=v.getMarkdownFiles().filter(f=>f.path!==c.home).sort(recent)
-      const subjects=files.filter(f=>c.folders.some(p=>f.path.startsWith(p+'/')))
-      const left=rail.scrollLeft
+    let index=0,offset=0,size=4,revision=-1,allTopics=false,subjects=[],files=[],notes=[],branches=[],now
+    const expanded=new Set()
+    function turn(dir){
+      offset=Math.max(0,Math.min(Math.max(0,Math.ceil(subjects.length/size)-1)*size,offset+dir*size))
+      showPage()
+    }
+    let distance=0,locked=false,last=0
+    rail.addEventListener('wheel',e=>{
+      const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX
+      if(e.ctrlKey||!dx||(!e.shiftKey&&Math.abs(dx)<Math.abs(e.deltaY)))return
+      e.preventDefault()
+      if(e.timeStamp-last>160){locked=false;distance=0}
+      last=e.timeStamp
+      distance+=dx*(e.deltaMode===1?16:1)
+      if(!locked&&Math.abs(distance)>32){locked=true;turn(Math.sign(distance))}
+    },{passive:false})
+    function showPage(){
       rail.empty()
-      for(const [i,f] of (subjects.length?subjects:files.slice(0,8)).entries()){
+      rail.style.setProperty('--cols',size)
+      counter.setText((subjects.length?1+Math.floor(offset/size):0)+' / '+Math.ceil(subjects.length/size))
+      prev.disabled=offset===0
+      next.disabled=offset+size>=subjects.length
+      for(const [i,f] of subjects.slice(offset,offset+size).entries()){
         const card=button(rail,f.basename,null,e=>open(f,e),'lq-card')
-        card.style.setProperty('--tone',[195,22,157,236,338,42][i%6])
         const cover=m.getFileCache(f)?.frontmatter?.cover
-        const img=typeof cover==='string'&&cover&&m.getFirstLinkpathDest(cover.replace(/^!?\[\[|\]\]$/g,'').split('|')[0],f.path)
-        if(img&&/^(png|jpe?g|webp|avif)$/i.test(img.extension))card.createEl('img',{attr:{src:v.getResourcePath(img),loading:'lazy',alt:''}})
-        else landscape(card,i+1)
-        card.createSpan({text:f.basename===f.basename.toUpperCase()?f.basename[0]+f.basename.slice(1).toLowerCase():f.basename})
+        const src=typeof cover==='string'&&cover&&m.getFirstLinkpathDest(cover.replace(/^!?\[\[|\]\]$/g,'').split('|')[0],f.path)
+        const art=card.createDiv('lq-art')
+        if(src&&/^(png|jpe?g|webp|avif)$/i.test(src.extension)){
+          art.style.backgroundImage='url('+JSON.stringify(v.getResourcePath(src))+')'
+        }else{
+          art.style.setProperty('--h',[180,28,149,225,320,49][(i+offset)%6])
+          art.createSpan({text:f.basename.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()})
+        }
+        card.createSpan({text:display(f.basename),cls:'lq-caption'})
       }
-      rail.scrollLeft=left
+    }
+    const observer=new ResizeObserver(([entry])=>{
+      const width=entry.contentRect.width
+      if(!width)return
+      const n=width>720?4:width>510?3:width>295?2:1
+      if(size!==n){size=n;offset=Math.floor(offset/n)*n;showPage()}
+    })
+    observer.observe(rail)
+    const today=f=>new Date(f.stat.mtime).toDateString()===now.toDateString()
+    function showNotes(){
       more.empty()
       if(index!==2)base(more,[1,3,0,2][index])
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
-      list.empty()
-      list.toggleClass('photos',index===3)
-      const rows=index===0?files.filter(f=>getAllTags(m.getFileCache(f)||{})?.includes('#pin')).sort((a,b)=>b.stat.ctime-a.stat.ctime)
-        :index===1?files.filter(f=>new Date(f.stat.mtime).toDateString()===now.toDateString())
+      label.setText(labels[index])
+      grid.empty()
+      grid.toggleClass('lq-photos',index===3)
+      const rows=index===0?notes.filter(n=>n.tags.includes('#pin')).map(n=>n.file).sort((a,b)=>b.stat.ctime-a.stat.ctime)
+        :index===1?files.filter(today)
         :index===2?files.slice(0,24):v.getFiles().filter(f=>/^(png|jpe?g)$/i.test(f.extension)).sort(recent).slice(0,15)
-      if(!rows.length)list.createDiv({cls:'lq-empty',text:index===0?'Ajoute #pin à une note pour la retrouver ici.':'Rien pour le moment.'})
+      if(!rows.length)grid.createDiv({cls:'lq-empty',text:index===0?'Ajoute #pin à une note pour la retrouver ici.':'Rien pour le moment.'})
       for(const f of rows){
-        const row=button(list,f.path,index===3?null:index===0?'pin':'file-text',e=>open(f,e))
-        if(index===3)row.createEl('img',{attr:{src:v.getResourcePath(f),alt:f.basename,loading:'lazy'}})
-        else{
-          row.createSpan({text:f.basename})
-          row.createEl('small',{text:f.parent?.name})
-          row.createEl('time',{text:new Date(f.stat.mtime).toDateString()===now.toDateString()?clock(f.stat.mtime):new Date(f.stat.mtime).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})})
+        const card=button(grid,f.path,null,e=>open(f,e),'lq-note')
+        if(index===3){
+          card.createEl('img',{attr:{src:v.getResourcePath(f),alt:f.basename,loading:'lazy'}})
+          continue
+        }
+        const meta=card.createDiv('lq-meta')
+        setIcon(meta.createSpan('lq-icon'),index===0?'pin':'file-text')
+        meta.createSpan({text:f.parent?.name})
+        const time=new Date(f.stat.mtime)
+        meta.createEl('time',{text:today(f)?time.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):time.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})})
+        card.createSpan({text:display(f.basename),cls:'lq-note-title'})
+      }
+    }
+    // Map each link to its enclosing Markdown section using Obsidian's cached offsets.
+    function branch(f,lookup){
+      const cache=m.getFileCache(f)||{}
+      const headings=cache.headings||[],stack=[],groups=new Map()
+      let cursor=0
+      for(const link of cache.links||[]){
+        while(cursor<headings.length&&headings[cursor].position.start.offset<link.position.start.offset){
+          const h=headings[cursor++]
+          while(stack.length&&stack.at(-1).level>=h.level)stack.pop()
+          stack.push(h)
+        }
+        const dest=m.getFirstLinkpathDest(link.link.split('#')[0],f.path)
+        if(!dest||dest===f||!lookup.has(dest.path))continue
+        const path=stack.map(h=>h.heading).join(' › ')||'Liens directs'
+        if(!groups.has(path))groups.set(path,new Set())
+        groups.get(path).add(lookup.get(dest.path))
+      }
+      return {file:f,groups:[...groups].map(([title,set])=>({title,items:[...set]}))}
+    }
+    function highlight(parent,title){
+      const span=parent.createSpan()
+      const words=fold(input.value.trim()).split(/\s+/).filter(Boolean)
+      if(!words.length)return span.setText(title)
+      const text=fold(title)
+      let pos=0
+      while(pos<text.length){
+        const hits=words.map(word=>({i:text.indexOf(word,pos),word})).filter(x=>x.i!==-1).sort((a,b)=>a.i-b.i)
+        if(!hits.length)break
+        const {i,word}=hits[0]
+        span.append(title.slice(pos,i))
+        span.createEl('mark',{text:title.slice(i,i+word.length)})
+        pos=i+word.length
+      }
+      span.append(title.slice(pos))
+    }
+    function leaf(parent,n){
+      const b=button(parent,n.file.path,'file-text',e=>open(n.file,e),'lq-leaf')
+      highlight(b,display(n.file.basename))
+    }
+    function node(parent,text,key,total,auto,render,file){
+      const box=parent.createDiv('lq-node')
+      const row=box.createDiv('lq-row')
+      const toggle=button(row,text,'chevron-right',()=>set(!children),'lq-toggle')
+      highlight(toggle,text)
+      toggle.createEl('small',{text:String(total)})
+      if(file)button(row,'Ouvrir '+text,'arrow-up-right',e=>open(file,e))
+      let children
+      function set(on){
+        toggle.setAttribute('aria-expanded',String(on))
+        if(on){
+          if(!input.value.trim())expanded.add(key)
+          children=box.createDiv('lq-children')
+          render(children)
+        }else{
+          if(!input.value.trim())expanded.delete(key)
+          children?.remove();children=null
         }
       }
+      if(auto||(!input.value.trim()&&expanded.has(key)))set(true)
+      else toggle.setAttribute('aria-expanded','false')
+    }
+    function filter(){
+      const q=fold(input.value.trim()),words=q.split(/\s+/)
+      const matches=t=>words.every(word=>t.includes(word))
+      clear.hidden=!q
+      region.hidden=!!q
+      tree.empty()
+      treeTitle.setText(q?'Résultats':'Par concept')
+      const hits=q?notes.filter(n=>matches(n.text)).sort((a,b)=>Number(b.name.includes(q))-Number(a.name.includes(q))):[]
+      const found=new Set(hits)
+      let visible=0,available=0
+      for(const {file,groups} of branches){
+        if(!q){
+          if(!groups.length)continue
+          available++
+          if(!allTopics&&visible>=6)continue
+        }
+        const title=fold(file.basename)
+        const filtered=q?groups.map(g=>{
+          const prefix=title+' '+fold(g.title)+' '
+          return {title:g.title,items:g.items.filter(n=>matches(prefix+n.text))}
+        }).filter(g=>g.items.length):groups
+        if(!filtered.length)continue
+        const total=new Set(filtered.flatMap(g=>g.items))
+        total.forEach(n=>found.add(n))
+        const auto=!!q&&visible<3
+        node(tree,display(file.basename),file.path,total.size,auto,box=>{
+          filtered.forEach((g,i)=>node(box,g.title,file.path+'#'+g.title,g.items.length,auto&&i<2&&g.items.length<24,wrap=>{
+            g.items.forEach(n=>leaf(wrap,n))
+          }))
+        },file)
+        visible++
+      }
+      if(q){
+        count.setText(found.size+' note'+(found.size===1?'':'s'))
+        if(hits.length){
+          const first=tree.createDiv()
+          if(hits.length<=4||!visible)tree.prepend(first)
+          node(first,'Dans le coffre','matches',hits.length,true,box=>{
+            let limit=0
+            function append(){
+              hits.slice(limit,limit+12).forEach(n=>leaf(box,n))
+              limit+=12
+              if(limit<hits.length)button(box,'Voir plus','plus',e=>{e.currentTarget.remove();append()}).createSpan({text:'Voir plus'})
+            }
+            append()
+          })
+        }
+        if(!found.size)tree.createDiv({cls:'lq-empty',text:'Aucune note trouvée. Essaie un autre terme.'})
+      }else{
+        count.setText(available+' sujets')
+        if(available>6){
+          const caption=allTopics?'Réduire':'Voir les '+available+' sujets'
+          button(tree,caption,allTopics?'chevron-up':'chevron-down',()=>{
+            allTopics=!allTopics
+            filter()
+            if(!allTopics)treeHeader.scrollIntoView({block:'nearest'})
+          },'lq-more').createSpan({text:caption})
+        }
+        if(!visible)tree.createDiv({cls:'lq-empty',text:'Recherche une note par titre, rubrique, alias ou tag.'})
+      }
+    }
+    let timer
+    input.oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,90)}
+    input.onkeydown=e=>{
+      if(e.key==='Escape'){clear.click();e.stopPropagation()}
+      if(e.key==='Enter'||e.key==='ArrowDown'){
+        e.preventDefault();clearTimeout(timer);filter()
+        const first=tree.querySelector('.lq-leaf')||tree.querySelector('.lq-toggle')
+        if(e.key==='Enter')first?.click()
+        else first?.focus()
+      }
+    }
+    root.dispose=()=>{observer.disconnect();clearTimeout(timer)}
+    root.refresh=()=>{
+      if(revision===this.revision)return
+      now=new Date()
+      const h=now.getHours()
+      date.setText(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))
+      title.setText((h<5||h>=18?'Bonsoir':'Bonjour')+(c.name?', '+c.name:'')+'.')
+      files=v.getMarkdownFiles().filter(f=>f.path!==c.home).sort(recent)
+      notes=files.map(file=>{
+        const cache=m.getFileCache(file)||{},tags=getAllTags(cache)||[]
+        const name=fold(file.basename)
+        return {file,tags,name,text:fold([name,cache.frontmatter?.aliases,cache.frontmatter?.alias,...tags,...(cache.headings||[]).map(h=>h.heading)].join(' '))}
+      })
+      const lookup=new Map(notes.map(n=>[n.file.path,n]))
+      subjects=files.filter(f=>c.folders.some(p=>f.path.startsWith(p+'/')))
+      if(!subjects.length)subjects=files.slice(0,8)
+      // Sibling topic folders share a library. Include older maps in concept search.
+      const prefix=(c.folders[0]||'').split('/')
+      while(prefix.length&&!c.folders.every(path=>path===prefix.join('/')||path.startsWith(prefix.join('/')+'/')))prefix.pop()
+      const library=prefix.length?files.filter(f=>f.path.startsWith(prefix.join('/')+'/')&&!subjects.includes(f)):[]
+      branches=[...subjects,...library].map(f=>branch(f,lookup))
+      turn(0);filter();showNotes()
+      revision=this.revision
     }
     root.refresh()
   }
