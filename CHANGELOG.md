@@ -1,5 +1,11 @@
 # Releases
 
+## 1.3.0
+
+- Show a glass crystal in the Mac Dock that follows the system appearance.
+- Restore the default icon from the plugin settings or by disabling the plugin.
+- Include both 1024 px PNGs in the release ZIP.
+
 ## 1.2.0
 
 - Prepare compatible updates automatically, with per-version backups and a restore command.

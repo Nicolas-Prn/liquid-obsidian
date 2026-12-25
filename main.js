@@ -8,12 +8,13 @@ function button(parent,label,icon,fn,cls=''){
 }
 module.exports=class Liquid extends Plugin{
   async onload(){
-    this.cfg={clarity:50,home:'Home.md',folders:[],bases:[],...await this.loadData()}
+    this.cfg={clarity:50,dockIcon:true,home:'Home.md',folders:[],bases:[],...await this.loadData()}
     if(process.platform==='darwin'){
       if(this.cfg.reapply===undefined&&process.argv.includes('--liquid-obsidian')){
         this.cfg.reapply=true
         await this.saveData(this.cfg)
       }
+      try{this.followDock()}catch(error){console.warn('Liquid Obsidian Dock',error)}
       this.addCommand({id:'enable-glass',name:'Activer la transparence',callback:()=>this.packageAction('enable')})
       this.addCommand({id:'restore',name:'Restaurer Obsidian',callback:()=>this.packageAction('restore')})
       this.register(()=>{clearTimeout(this.debounce);this.watcher?.close()})
@@ -33,6 +34,13 @@ module.exports=class Liquid extends Plugin{
             plugin.saveData(plugin.cfg)
           }))
         if(process.platform==='darwin'){
+          new Setting(el).setName('Icône du Dock')
+            .setDesc('Adapte le cristal au mode clair ou sombre de macOS tant qu’Obsidian est ouvert.')
+            .addToggle(t=>t.setValue(plugin.cfg.dockIcon).onChange(async value=>{
+              plugin.cfg.dockIcon=value
+              plugin.updateDock?.()
+              await plugin.saveData(plugin.cfg)
+            }))
           new Setting(el).setName('Réappliquer après les mises à jour')
             .setDesc('Prépare le verre dans le paquet local compatible et conserve une sauvegarde par version.')
             .addToggle(t=>t.setValue(!!plugin.cfg.reapply).onChange(async value=>{
@@ -79,6 +87,47 @@ module.exports=class Liquid extends Plugin{
     this.registerEvent(w.on('window-open',(_,win)=>this.glass(win)))
     this.registerEvent(w.on('window-close',(_,win)=>this.windows.delete(win)))
     w.onLayoutReady(()=>{this.glass(window);this.sync();this.watchUpdates()})
+  }
+  // Electron owns the Dock image for the lifetime of the running app.
+  followDock(){
+    const {app,nativeTheme}=window.electron.remote
+    const {nativeImage}=window.electron
+    const dock=app?.dock
+    if(!dock||!nativeTheme||!nativeImage)return
+    const path=require('path')
+    const dir=path.join(this.app.vault.adapter.getBasePath(),this.manifest.dir)
+    const images=new Map()
+    let original,shown
+    const restore=()=>{
+      if(!shown)return
+      dock.setIcon(original||nativeImage.createEmpty())
+      shown=null
+      original=null
+    }
+    const update=()=>{
+      try{
+        if(!this.cfg.dockIcon)return restore()
+        const mode=nativeTheme.shouldUseDarkColors?'dark':'light'
+        if(shown===mode)return
+        if(!images.has(mode)){
+          const image=nativeImage.createFromPath(path.join(dir,'dock-'+mode+'.png'))
+          if(image.isEmpty())throw new Error('Missing dock-'+mode+'.png')
+          images.set(mode,image)
+        }
+        if(!shown)original=dock.getIcon?.()
+        dock.setIcon(images.get(mode))
+        shown=mode
+      }catch(error){
+        console.warn('Liquid Obsidian Dock',error)
+      }
+    }
+    this.updateDock=update
+    nativeTheme.on('updated',update)
+    this.register(()=>{
+      nativeTheme.off('updated',update)
+      restore()
+    })
+    update()
   }
   // Only watch Obsidian's local package directory while the plugin is active.
   watchUpdates(){

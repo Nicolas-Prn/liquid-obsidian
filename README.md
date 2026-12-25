@@ -24,10 +24,20 @@ Liquid Obsidian brings [Liquid Code](https://github.com/Nicolas-Prn/liquid-code)
 
 These previews use a fictional vault and a simulated desktop backdrop. The dashboard interface is in French.
 
+### In the Dock
+
+<p align="center">
+  <img alt="Pearl tile with a violet crystal" src="dock-light.png" width="116">
+  &nbsp;&nbsp;&nbsp;
+  <img alt="Midnight tile with a violet crystal" src="dock-dark.png" width="116">
+</p>
+
+The crystal follows the light and dark appearance of macOS while the plugin runs. Turn off **Icône du Dock** to return to the original icon. The artwork lives in the plugin folder. Finder and the application bundle keep their usual icon.
+
 ## Install
 
 1. Download [liquid-obsidian.zip](https://github.com/Nicolas-Prn/liquid-obsidian/releases/latest/download/liquid-obsidian.zip). Extract its folder into `.obsidian/plugins/` in your vault. Press **⌘ ⇧ .** in Finder to see hidden folders.
-2. Check that `.obsidian/plugins/liquid-obsidian/` contains `manifest.json`, `main.js`, `styles.css` and `glass.py`. When upgrading, replace these four files and keep your own `data.json`.
+2. Check that `.obsidian/plugins/liquid-obsidian/` contains `manifest.json`, `main.js`, `styles.css`, `glass.py`, `dock-light.png` and `dock-dark.png`. When upgrading, replace these six files and keep your own `data.json`.
 3. Reload Obsidian and enable **Liquid Obsidian** under **Settings → Community plugins**.
 4. In the plugin settings, set **Note d’accueil** to an existing note, including its folder and extension. Open it in reading view or run **Liquid Obsidian → Accueil** from the command palette.
 
@@ -54,6 +64,7 @@ The dashboard uses Obsidian’s local metadata cache. It leaves the original not
 | Setting | Default | What it controls |
 | --- | --- | --- |
 | Transparence | 50 | Tint from 0 to 100. Higher values let more of the desktop through. |
+| Icône du Dock | On | Follows the system appearance on macOS, independently of window transparency. |
 | Réappliquer après les mises à jour | On after enabling glass | Checks for new desktop packages while the plugin runs and at startup. |
 | Prénom | Empty | Optional name in the greeting. |
 | Note d’accueil | `Home.md` | Vault-relative path of the home note. |
@@ -103,6 +114,7 @@ No build step is required. Run the offline package tests and syntax check from t
 ```sh
 python3 -B -m unittest -v
 node --check main.js
+node --test test_dock.cjs
 ```
 
 If an update changes the window layout, [open an issue](https://github.com/Nicolas-Prn/liquid-obsidian/issues) with your Obsidian and macOS versions. Remove private paths and note titles before sharing logs.
