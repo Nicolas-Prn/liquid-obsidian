@@ -1,5 +1,11 @@
 # Releases
 
+## 1.4.0
+
+- Use the colours of Ayu Light by day and of Dark 2026, from VS Code, by night. A setting turns them off, and a community theme keeps its own.
+- Make notices readable in light mode.
+- Set the greeting and the topic initials in the system font.
+
 ## 1.3.0
 
 - Show a glass crystal in the Mac Dock that follows the system appearance.

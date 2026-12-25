@@ -19,6 +19,9 @@ module.exports=class Liquid extends Plugin{
       this.addCommand({id:'restore',name:'Restaurer Obsidian',callback:()=>this.packageAction('restore')})
       this.register(()=>{clearTimeout(this.debounce);this.watcher?.close()})
     }
+    this.colors()
+    this.registerEvent(this.app.workspace.on('window-open',(_,win)=>this.colors(win)))
+    this.register(()=>this.colors(null))
     this.revision=0
     this.raw=new WeakSet()
     this.windows=new Map()
@@ -31,6 +34,13 @@ module.exports=class Liquid extends Plugin{
           .setValue(plugin.cfg.clarity).setDynamicTooltip().onChange(value=>{
             plugin.cfg.clarity=value
             for(const win of plugin.windows.keys())plugin.tint(win)
+            plugin.saveData(plugin.cfg)
+          }))
+        new Setting(el).setName('Couleurs')
+          .setDesc('Ayu Light en mode clair, Dark 2026 de VS Code en mode sombre.')
+          .addToggle(t=>t.setValue(document.body.hasClass('liq-colors')).onChange(value=>{
+            plugin.cfg.palette=value
+            plugin.colors()
             plugin.saveData(plugin.cfg)
           }))
         if(process.platform==='darwin'){
@@ -174,6 +184,13 @@ module.exports=class Liquid extends Plugin{
       console.warn('Liquid Obsidian',error)
       new Notice('Liquid Obsidian · '+error.message.slice(-200),12000)
     }finally{this.busy=false}
+  }
+  // On by default, unless a community theme already brings its own colours.
+  colors(win){
+    const on=win!==null&&(this.cfg.palette??!this.app.vault.getConfig('cssTheme')), docs=new Set([document])
+    if(win)docs.add(win.document)
+    this.app.workspace.iterateAllLeaves(leaf=>docs.add(leaf.view.containerEl.ownerDocument))
+    for(const doc of docs)doc.body.toggleClass('liq-colors',on)
   }
   tint(win){
     win.document.body.style.setProperty('--clarity',this.cfg.clarity/100)

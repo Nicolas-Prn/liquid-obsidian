@@ -7,6 +7,7 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
 .liq .workspace-tab-header.is-active{border-radius:10px;box-shadow:inset 0 1px var(--rim)}
 .liq .workspace-tab-header.is-active:before,.liq .workspace-tab-header.is-active:after{display:none}
 .liq :is(.menu,.prompt,.modal,.suggestion-container,.notice,.status-bar,.popover){backdrop-filter:blur(32px) saturate(145%);background:rgb(var(--lg)/.86);border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 1px var(--rim),0 14px 45px var(--shade)}
+.liq .notice{color:var(--text-normal)}
 .liq .status-bar{border-radius:12px;bottom:10px;right:10px}
 .liq .nav-file-title.is-active{background:var(--glass);box-shadow:inset 0 1px var(--rim);border-radius:9px}
 .liq .workspace-sidedock-vault-profile{
@@ -46,7 +47,7 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
 .lq-header{justify-content:space-between;gap:8px}
 .lq-date{font-size:12px;letter-spacing:.025em;color:var(--dim);font-weight:500}
 .lq-date:first-letter{text-transform:uppercase}
-.lq-title{font:500 clamp(31px,4.7cqw,58px)/1.16 'Iowan Old Style',Georgia,serif;letter-spacing:-.043em;margin-top:3px;overflow-wrap:anywhere}
+.lq-title{font:600 clamp(26px,3.6cqw,42px)/1.18 -apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;letter-spacing:-.024em;margin-top:3px;overflow-wrap:anywhere}
 .lq-tools{gap:4px}
 .lq-tools button{border-radius:24px;padding:11px}
 .lq-tools .lq-new{background:var(--ink);color:var(--background-primary);font-size:13px;font-weight:550;padding:11px 16px;margin-left:6px}
@@ -81,7 +82,7 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
   background:linear-gradient(125deg,hsl(var(--h,20) 36% 75%),hsl(var(--h,20) 24% 39%)) center/cover no-repeat;
   background-size:cover;background-position:center;
 }
-.lq-art span{font:italic 56px/1 'Iowan Old Style',Georgia,serif;letter-spacing:-.08em;color:#ffffffda}
+.lq-art span{font:600 44px/1 -apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;letter-spacing:-.03em;color:#ffffffda}
 .lq-caption,.lq-note-title{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
 .lq-caption{margin:12px 14px;line-height:1.27;font-size:14px;height:2.54em;font-weight:550;letter-spacing:-.22px;-webkit-line-clamp:2}
 .lq-lower{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:clamp(24px,4cqw,54px);margin-top:30px}
@@ -129,3 +130,33 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
 .lq-search input[type=text]:focus{outline:none}
 .lq-tree mark{color:inherit;background:color-mix(in srgb,var(--accent) 23%,transparent);border-radius:3px}
 .lq button.lq-more{margin-top:8px;font-size:13px;color:var(--dim);padding:10px 6px}
+/* Palettes: Ayu Light, and Dark 2026 of VS Code. !important wins over the inline accent of Obsidian and over snippets. */
+body.liq-colors.theme-light {
+  --background-primary: #fafafa; --background-primary-alt: #f3f4f5; --background-secondary: #f3f4f5; --background-secondary-alt: #f3f4f5;
+  --text-normal: #4d5359 !important; --text-muted: #6d7680; --text-faint: #9299a1;
+  --interactive-accent: #f29718; --interactive-accent-hover: #ea9216; --text-on-accent: #3d2500;
+  --text-accent: #c96a08; --text-accent-hover: #fa8532; --link-color: #d9730d; --link-external-color: #d9730d;
+  --text-selection: #035bd626; --text-highlight-bg: #f2971840;
+  --h1-color: #e07a10; --h2-color: #e07a10; --h3-color: #e07a10; --h4-color: #4d5359;
+  --color-red: #e65050; --color-orange: #fa8532; --color-yellow: #eba400; --color-green: #6c9100; --color-cyan: #55b4d4; --color-blue: #478acc; --color-purple: #a37acc; --color-pink: #f07171;
+  --code-normal: #5c6166; --code-comment: #9a9da2; --code-keyword: #fa8532; --code-string: #7a9f00; --code-function: #d99700; --code-property: #f07171; --code-value: #a37acc; --code-tag: #55b4d4; --code-operator: #e88a76; --code-punctuation: #6d7680; --code-important: #e65050;
+}
+
+body.liq-colors.theme-dark {
+  /* Obsidian builds every accent from these three. */
+  --accent-h: 199 !important; --accent-s: 59% !important; --accent-l: 45% !important;
+  --background-primary: #121314; --background-primary-alt: #191a1b; --background-secondary: #191a1b; --background-secondary-alt: #191a1b;
+  --background-modifier-border: #2a2b2c; --background-modifier-border-hover: #333536; --background-modifier-border-focus: #3994bc; --background-modifier-form-field: #191a1b; --background-modifier-hover: #ffffff14; --background-modifier-active-hover: #ffffff22;
+  --text-normal: #cccecf !important; --text-muted: #9b9d9f; --text-faint: #6f7173;
+  --interactive-normal: #202122; --interactive-hover: #2a2b2c; --interactive-accent: #297aa0; --interactive-accent-hover: #2b7da3; --text-on-accent: #fff;
+  --text-accent: #48a0c7; --text-accent-hover: #6bb8d9; --link-color: #48a0c7; --link-external-color: #48a0c7;
+  --text-selection: #27678299; --text-highlight-bg: #27678280;
+  --h1-color: #e4e6e7; --h2-color: #e4e6e7; --h3-color: #e4e6e7; --h4-color: #cccecf;
+  --color-red: #ff7b72; --color-orange: #ffa657; --color-yellow: #e3b341; --color-green: #7ee787; --color-cyan: #48a0c7; --color-blue: #79c0ff; --color-purple: #d2a8ff; --color-pink: #ff9bce;
+  --code-normal: #c9d1d9; --code-comment: #8b949e; --code-keyword: #ff7b72; --code-string: #a5d6ff; --code-function: #d2a8ff; --code-property: #79c0ff; --code-value: #79c0ff; --code-tag: #7ee787; --code-operator: #ff7b72; --code-punctuation: #c9d1d9; --code-important: #ffa657;
+}
+body.liq.liq-colors.theme-light { --lg: 250 250 250; }
+body.liq.liq-colors.theme-dark { --lg: 21 22 23; }
+
+.liq-colors.theme-light .lq { --ink: #33383d; --dim: #646c75; --accent: #c96a08; }
+.liq-colors.theme-dark .lq { --ink: #e4e6e7; --dim: #9b9d9f; --accent: #48a0c7; }
