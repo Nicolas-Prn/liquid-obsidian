@@ -1,0 +1,16 @@
+<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="a" x1="0" x2="1" y1="0" y2="1">
+ <stop stop-color="#f8f2ff"/><stop offset=".35" stop-color="#b9a2ff"/><stop offset=".72" stop-color="#7152cb"/><stop offset="1" stop-color="#2a1859"/>
+ </linearGradient>
+ <linearGradient id="b" x1=".7" x2=".2" y1="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".85"/><stop offset=".52" stop-color="#f5cafc" stop-opacity=".28"/><stop offset="1" stop-color="#bb94ff"/></linearGradient>
+</defs>
+<g stroke="#ffffff" stroke-opacity=".5" stroke-width="1.2" stroke-linejoin="round">
+ <path fill="url(#a)" d="M66 4 Q70 1 74 5L110 42Q114 46 112 52L94 101Q92 106 86 108L47 123Q41 125 38 119L14 76Q11 71 15 65Z"/>
+ <path fill="#342672" opacity=".8" d="M41 121L45 60 112 47 91 105Z"/>
+ <path fill="url(#b)" d="M70 4L45 60 14 71Z"/>
+ <path fill="#ede5ff" fill-opacity=".29" d="M70 4L45 60 112 47Z"/>
+ <path fill="url(#a)" d="M45 60L112 47 73 79 41 121Z"/>
+ <path fill="url(#b)" d="M73 79L112 47 91 105Z"/>
+ <path fill="url(#b)" d="M14 71L45 60 41 121Z"/>
+</g></svg>

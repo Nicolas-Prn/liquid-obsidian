@@ -9,6 +9,12 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
 .liq :is(.menu,.prompt,.modal,.suggestion-container,.notice,.status-bar,.popover){backdrop-filter:blur(32px) saturate(145%);background:rgb(var(--lg)/.86);border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 1px var(--rim),0 14px 45px var(--shade)}
 .liq .status-bar{border-radius:12px;bottom:10px;right:10px}
 .liq .nav-file-title.is-active{background:var(--glass);box-shadow:inset 0 1px var(--rim);border-radius:9px}
+.liq .workspace-sidedock-vault-profile{
+  background:rgb(var(--lg)/calc(.56 - var(--clarity) * .52))!important;
+  width:calc(100% - 10px);margin:0 5px 8px;padding:7px 5px;border:0;border-radius:14px;
+  box-shadow:inset 0 1px var(--rim),inset 0 0 0 1px var(--line),0 3px 8px var(--shade);
+}
+.liq .workspace-drawer-vault-switcher{border-radius:9px}
 .liq-home>:is(.view-header,.view-content){display:none!important}
 .lq {
   --ink:#24272c; --dim:#575d65; --accent:#aa5119;
@@ -56,7 +62,15 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
 .lq-head small,.lq-toggle small{font-size:12px;color:var(--dim);font-weight:400}
 .lq-head small{margin-right:8px}
 .lq-head button{color:var(--dim)}
-.lq-rail{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:14px;touch-action:pan-y}
+.lq-rail{
+  --cols:4;--gap:14px;display:grid;grid-auto-flow:column;column-gap:var(--gap);
+  grid-auto-columns:calc((100% + var(--gap))/var(--cols) - var(--gap));
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;
+}
+.lq-art img{width:100%;height:100%;object-fit:cover;filter:none!important;pointer-events:none}
+@container(max-width:810px){.lq-rail{--cols:3}}
+@container(max-width:575px){.lq-rail{--cols:2;--gap:9px}}
+@container(max-width:330px){.lq-rail{--cols:1}}
 .lq .lq-card {
   display:block;position:relative;padding:0;background:var(--surface);text-align:left;
   overflow:hidden;border-radius:16px;clip-path:inset(0 round 16px);
@@ -106,7 +120,6 @@ html:has(body.liq),.liq :is(.app-container,.horizontal-main-container,.workspace
 @container(max-width:560px){
   .lq-new span+span,.lq-tools>button:first-child{display:none}
   .lq-tools .lq-new{padding:10px}
-  .lq-rail{gap:9px}
   .lq-caption{margin:11px;font-size:13px}
   .lq-head{flex-wrap:wrap}
   .lq-head>span:first-child{font-size:16px}

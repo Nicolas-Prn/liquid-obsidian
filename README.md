@@ -1,41 +1,110 @@
-# Liquid Obsidian
+<p align="center">
+  <img src="docs/images/banner.png" width="100%" alt="Liquid Obsidian in light and dark mode over a coastal landscape">
+</p>
 
-A French dashboard for Obsidian desktop with optional native macOS glass inspired by [Liquid Code](https://github.com/Nicolas-Prn/liquid-code).
+<p align="center">
+  <a href="https://github.com/Nicolas-Prn/liquid-obsidian/releases/latest/download/liquid-obsidian.zip"><b>Download</b></a>
+  &nbsp;·&nbsp; <a href="#install">Install</a>
+  &nbsp;·&nbsp; <a href="#find-a-note">Find a note</a>
+  &nbsp;·&nbsp; <a href="#when-obsidian-updates">Updates</a>
+  &nbsp;·&nbsp; <a href="#how-it-works">How it works</a>
+  &nbsp;·&nbsp; <a href="#go-back">Go back</a>
+</p>
 
-## Dashboard
+Liquid Obsidian brings [Liquid Code](https://github.com/Nicolas-Prn/liquid-code) to your notes. Your desktop shows through the editor, sidebar and vault switcher. Open one note in reading view and it becomes a home page built from the links and headings in your vault.
 
-1. Copy `main.js`, `styles.css` and `manifest.json` into `.obsidian/plugins/liquid-obsidian/` in the vault.
-2. Reload Obsidian, enable Liquid Obsidian under Community plugins and open its settings.
-3. Enter an existing note's vault-relative path (default `Home.md`), a first name and topic folders separated by a vertical bar.
-4. Open that note in reading view or run the Liquid Obsidian Accueil command. A startup plugin such as Homepage can open it automatically.
+> [!IMPORTANT]
+> Native glass is an optional, unofficial modification for macOS. It changes a local copy of Obsidian’s desktop package under Application Support and keeps a backup for each version. The signed app in Applications stays untouched. You can use the dashboard on its own.
 
-The panel icon shows the original note. Use the toggle command to bring the dashboard back. The original file stays untouched.
+## Light and dark
 
-- Swipe horizontally or use the arrows to change the page of topics. Cards open the corresponding notes. Add a local image link to a note's `cover` property to give it artwork.
-- Expand a topic under **Par concept** to browse the notes linked under each heading. The search field matches all words across topic names, sections and linked notes. It also checks titles, headings, aliases and tags throughout the vault. Search uses the local metadata cache. Enter opens the first visible match.
-- Switch between pins (`#pin`), today's edits, recent edits and the last 15 JPEG or PNG images. Cmd-click opens a new tab.
-- The optional `bases` array in `data.json` takes four vault-relative Base paths in topic, pinned, image and today order. The arrows open those files directly. The dashboard uses its own filters.
+| Light | Dark |
+| :---: | :---: |
+| ![Light dashboard with topics and pinned notes](docs/images/light.png) | ![Dark dashboard with topics and pinned notes](docs/images/dark.png) |
 
-## Optional native glass on macOS
+These previews use a fictional vault and a simulated desktop backdrop. The dashboard interface is in French.
 
-Tested with the **Obsidian 1.16.2** desktop app and local 1.16.2 update package. This unofficial modification changes window creation in the local update package. It leaves the signed application in Applications untouched. Chromium must know the window is translucent before the first frame to avoid stale pixels on scroll. If the startup modification is missing, the dashboard works with the normal window background.
+## Install
 
-After enabling the plugin, quit Obsidian. With Python 3, run the following from the folder containing `glass.py`, replacing the path with the vault's full path.
+1. Download [liquid-obsidian.zip](https://github.com/Nicolas-Prn/liquid-obsidian/releases/latest/download/liquid-obsidian.zip). Extract its folder into `.obsidian/plugins/` in your vault. Press **⌘ ⇧ .** in Finder to see hidden folders.
+2. Check that `.obsidian/plugins/liquid-obsidian/` contains `manifest.json`, `main.js`, `styles.css` and `glass.py`. When upgrading, replace these four files and keep your own `data.json`.
+3. Reload Obsidian and enable **Liquid Obsidian** under **Settings → Community plugins**.
+4. In the plugin settings, set **Note d’accueil** to an existing note, including its folder and extension. Open it in reading view or run **Liquid Obsidian → Accueil** from the command palette.
+
+### Turn on native glass
+
+Tested with Obsidian 1.16.2 on macOS. Glass supports the main window of one vault using the standard `.obsidian` folder. It needs Python 3.9 or later at `/usr/bin/python3`, available with Apple’s Command Line Tools.
+
+Run **Liquid Obsidian → Activer la transparence**, then quit with **⌘ Q** and reopen Obsidian. Enabling glass also enables automatic reapplication. Choose **Adapt to system** in Obsidian’s appearance settings to follow macOS. Reduce Transparency takes precedence.
+
+## Find a note
+
+Suppose you remember reading about currents in an oceanography course. Search for `courants`. The tree shows which sections link to each matching note, even if the file itself lives in a different folder.
+
+<p align="center"><img src="docs/images/concepts.png" width="84%" alt="Searching for courants reveals two notes under oceanography and the sections that link to them"></p>
+
+- **Sujets actuels** shows notes from your topic folders, most recently edited first. Swipe horizontally with two fingers or use the arrows. Add a local image link such as `cover: "[[Ocean.jpg]]"` in the note’s properties for a cover.
+- **Par concept** follows links beneath Markdown headings. Search also matches note titles, aliases, headings and tags throughout the vault. Enter opens the first visible match. Cmd-click opens a new tab.
+- **Épinglées** collects notes tagged `#pin`. The other tabs show today’s edits, the last 24 edited notes and the last 15 JPEG or PNG images.
+
+The dashboard uses Obsidian’s local metadata cache. It leaves the original note intact. Click the panel button to read the note, then run **Alterner entre accueil et note** to return.
+
+## Settings
+
+| Setting | Default | What it controls |
+| --- | --- | --- |
+| Transparence | 50 | Tint from 0 to 100. Higher values let more of the desktop through. |
+| Réappliquer après les mises à jour | On after enabling glass | Checks for new desktop packages while the plugin runs and at startup. |
+| Prénom | Empty | Optional name in the greeting. |
+| Note d’accueil | `Home.md` | Vault-relative path of the home note. |
+| Dossiers des sujets | Empty | Separate folder paths with a vertical bar. Without matches, the home page shows recent notes. |
+
+If you already use Bases, the optional `bases` array in `data.json` accepts four file paths in topic, pinned, image and today order. The arrows open those files directly. The dashboard uses its own filters.
+
+## When Obsidian updates
+
+Leave Obsidian’s updater enabled. Liquid Obsidian watches for completed desktop downloads and checks again when you open the vault.
+
+- **Compatible package** — the plugin saves the original and prepares glass for the next launch. You choose when to restart. If the update was already running, one additional restart may be needed.
+- **Unrecognized package** — the helper stops and reports the problem. The dashboard remains available. Check the [latest release](https://github.com/Nicolas-Prn/liquid-obsidian/releases/latest) for compatibility.
+- **Manual control** — turn off **Réappliquer après les mises à jour** to stop automatic checks. This leaves the current glass in place.
+
+## Go back
+
+Run **Liquid Obsidian → Restaurer Obsidian** before removing the plugin. This turns off automatic reapplication and restores the original packages from their backups. Restart Obsidian and disable the plugin to remove the dashboard as well.
+
+If the app cannot start, quit it, disable the plugin in the vault’s community plugin list and run the following from the plugin directory with your vault’s full path.
 
 ```sh
-python3 glass.py enable "/path/to/vault"
+/usr/bin/python3 -I glass.py restore "/path/to/vault"
 ```
 
-Reopen Obsidian. Use the plugin's Transparence slider to adjust tint. The startup change targets one vault with the standard .obsidian configuration folder and the main window. Reduce Transparency disables glass.
+Backups are stored as `liquid-original-<version>.asar.bak` under `~/Library/Application Support/obsidian/`. The helper refuses to overwrite a package that differs from both its backup and the expected modification.
 
-The script requires the existing `~/Library/Application Support/obsidian/obsidian-1.16.2.asar` and checks its main entry before writing. It saves the original alongside it as `liquid-original-1.16.2.asar.bak`. A later Obsidian update may replace or remove the modified package. Keep updates enabled. This script does not patch other builds.
+## How it works
 
-## Restore
+```mermaid
+flowchart LR
+  A[Obsidian update] --> B{Known window layout?}
+  B -->|Yes| C[Save original package]
+  C --> D[Prepare local copy]
+  D --> E[Native glass on next launch]
+  B -->|No| F[Leave package alone]
+```
 
-Disable Liquid Obsidian and quit the app. To restore the original 1.16.2 package while it is still installed, use the same vault path.
+Chromium needs a translucent window before it paints its first frame. Switching an opaque window to glass later can leave old pixels behind as you scroll. [The helper](glass.py) locates the vault window constructor and requests macOS vibrancy at creation. [The plugin](main.js) follows appearance changes and [the stylesheet](styles.css) controls how much colour each surface lets through.
+
+The carousel keeps its cards mounted. Chromium handles trackpad momentum directly, and the arrows respect Reduce Motion.
+
+## Development
+
+No build step is required. Run the offline package tests and syntax check from the repository root.
 
 ```sh
-python3 glass.py restore "/path/to/vault"
+python3 -B -m unittest -v
+node --check main.js
 ```
 
-The script stops if the package no longer matches the original or the expected modification. Relaunch Obsidian after restoring.
+If an update changes the window layout, [open an issue](https://github.com/Nicolas-Prn/liquid-obsidian/issues) with your Obsidian and macOS versions. Remove private paths and note titles before sharing logs.
+
+Liquid Obsidian is an independent project. It is unaffiliated with Obsidian or Apple.

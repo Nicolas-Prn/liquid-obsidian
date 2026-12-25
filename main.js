@@ -9,6 +9,15 @@ function button(parent,label,icon,fn,cls=''){
 module.exports=class Liquid extends Plugin{
   async onload(){
     this.cfg={clarity:50,home:'Home.md',folders:[],bases:[],...await this.loadData()}
+    if(process.platform==='darwin'){
+      if(this.cfg.reapply===undefined&&process.argv.includes('--liquid-obsidian')){
+        this.cfg.reapply=true
+        await this.saveData(this.cfg)
+      }
+      this.addCommand({id:'enable-glass',name:'Activer la transparence',callback:()=>this.packageAction('enable')})
+      this.addCommand({id:'restore',name:'Restaurer Obsidian',callback:()=>this.packageAction('restore')})
+      this.register(()=>{clearTimeout(this.debounce);this.watcher?.close()})
+    }
     this.revision=0
     this.raw=new WeakSet()
     this.windows=new Map()
@@ -23,6 +32,15 @@ module.exports=class Liquid extends Plugin{
             for(const win of plugin.windows.keys())plugin.tint(win)
             plugin.saveData(plugin.cfg)
           }))
+        if(process.platform==='darwin'){
+          new Setting(el).setName('Réappliquer après les mises à jour')
+            .setDesc('Prépare le verre dans le paquet local compatible et conserve une sauvegarde par version.')
+            .addToggle(t=>t.setValue(!!plugin.cfg.reapply).onChange(async value=>{
+              plugin.cfg.reapply=value
+              await plugin.saveData(plugin.cfg)
+              plugin.watchUpdates()
+            }))
+        }
         for(const [key,label] of [['name','Prénom'],['home','Note d’accueil (.md)'],['folders','Dossiers des sujets, séparés par |']]){
           new Setting(el).setName(label).addText(t=>t.setValue(key==='folders'?plugin.cfg.folders.join('|'):plugin.cfg[key]||'')
             .onChange(value=>{
@@ -60,7 +78,53 @@ module.exports=class Liquid extends Plugin{
     this.registerEvent(m.on('resolved',indexChanged))
     this.registerEvent(w.on('window-open',(_,win)=>this.glass(win)))
     this.registerEvent(w.on('window-close',(_,win)=>this.windows.delete(win)))
-    w.onLayoutReady(()=>{this.glass(window);this.sync()})
+    w.onLayoutReady(()=>{this.glass(window);this.sync();this.watchUpdates()})
+  }
+  // Only watch Obsidian's local package directory while the plugin is active.
+  watchUpdates(){
+    this.watcher?.close()
+    clearTimeout(this.debounce)
+    if(process.platform!=='darwin'||!this.cfg.reapply)return
+    const dir=window.electron.remote.app.getPath('userData')
+    try{
+      this.watcher=require('fs').watch(dir,{persistent:false},(_,name)=>{
+        if(name&&/^obsidian-\d+\.\d+\.\d+\.asar$/.test(name)){
+          clearTimeout(this.debounce)
+          this.debounce=setTimeout(()=>this.checkUpdate(),650)
+        }
+      })
+      this.watcher.on('error',()=>this.watcher?.close())
+    }catch(error){console.warn('Liquid Obsidian',error)}
+    this.checkUpdate()
+  }
+  checkUpdate(){
+    if(!this.cfg.reapply||this.busy)return
+    this.packageAction('enable',true)
+  }
+  async packageAction(action,automatic=false){
+    if(this.busy||process.platform!=='darwin')return
+    this.busy=true
+    try{
+      const path=require('path')
+      const vault=this.app.vault.adapter.getBasePath()
+      const script=path.join(vault,this.manifest.dir,'glass.py')
+      const output=await new Promise((resolve,reject)=>{
+        require('child_process').execFile('/usr/bin/python3',['-I',script,action,vault],
+          {timeout:30000},(error,out,err)=>error?reject(new Error(err.trim()||error.message)):resolve(out.trim()))
+      })
+      if(!automatic){
+        this.cfg.reapply=action==='enable'
+        await this.saveData(this.cfg)
+        this.watchUpdates()
+      }
+      if(!automatic||output.endsWith(' enabled')){
+        const msg=action==='restore'?'Paquet restauré.':'Transparence préparée.'
+        new Notice(msg+' Relance Obsidian quand tu veux pour appliquer le changement.',9000)
+      }
+    }catch(error){
+      console.warn('Liquid Obsidian',error)
+      new Notice('Liquid Obsidian · '+error.message.slice(-200),12000)
+    }finally{this.busy=false}
   }
   tint(win){
     win.document.body.style.setProperty('--clarity',this.cfg.clarity/100)
@@ -161,48 +225,69 @@ module.exports=class Liquid extends Plugin{
     const fold=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
     const display=t=>t===t.toUpperCase()&&t.length>8?t[0]+t.slice(1).toLowerCase():t
     const recent=(a,b)=>b.stat.mtime-a.stat.mtime
-    let index=0,offset=0,size=4,revision=-1,allTopics=false,subjects=[],files=[],notes=[],branches=[],now
+    let index=0,size=4,revision=-1,allTopics=false,subjects=[],files=[],notes=[],branches=[],now
     const expanded=new Set()
-    function turn(dir){
-      offset=Math.max(0,Math.min(Math.max(0,Math.ceil(subjects.length/size)-1)*size,offset+dir*size))
-      showPage()
+    // Leave wheel events to Chromium. Its compositor handles trackpad momentum.
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
+    let lastCards='', frame=0, step=0
+    function position(){
+      frame=0
+      if(!rail.clientWidth||!rail.firstElementChild){
+        prev.disabled=next.disabled=true
+        counter.setText('0 / 0')
+        return
+      }
+      const end=rail.scrollWidth-rail.clientWidth
+      const x=Math.max(0,Math.min(end,rail.scrollLeft))
+      const pages=Math.ceil(subjects.length/size)
+      const page=end-x<1?pages:Math.min(pages,1+Math.floor((x+step*.5)/(step*size)))
+      const text=page+' / '+pages
+      if(counter.textContent!==text)counter.setText(text)
+      prev.disabled=x<1
+      next.disabled=end-x<1
     }
-    let distance=0,locked=false,last=0
-    rail.addEventListener('wheel',e=>{
-      const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX
-      if(e.ctrlKey||!dx||(!e.shiftKey&&Math.abs(dx)<Math.abs(e.deltaY)))return
-      e.preventDefault()
-      if(e.timeStamp-last>160){locked=false;distance=0}
-      last=e.timeStamp
-      distance+=dx*(e.deltaMode===1?16:1)
-      if(!locked&&Math.abs(distance)>32){locked=true;turn(Math.sign(distance))}
-    },{passive:false})
+    function measure(){
+      if(!rail.clientWidth)return
+      const style=getComputedStyle(rail)
+      size=Number(style.getPropertyValue('--cols'))||1
+      step=(rail.clientWidth+parseFloat(style.columnGap))/size
+      position()
+    }
+    function turn(dir){
+      const x=rail.scrollLeft
+      const pageWidth=size*step
+      if(!pageWidth)return
+      const target=dir>0?(Math.floor((x+1)/pageWidth)+1)*pageWidth:
+        Math.floor((x-1)/pageWidth)*pageWidth
+      rail.scrollTo({left:Math.max(0,target),behavior:motion.matches?'instant':'smooth'})
+    }
+    rail.addEventListener('scroll',()=>{
+      if(!frame)frame=requestAnimationFrame(position)
+    },{passive:true})
     function showPage(){
+      const covers=subjects.map(f=>m.getFileCache(f)?.frontmatter?.cover)
+      const signature=JSON.stringify(subjects.map((f,i)=>[f.path,covers[i]]))
+      if(lastCards===signature)return
+      lastCards=signature
+      const x=rail.scrollLeft
       rail.empty()
-      rail.style.setProperty('--cols',size)
-      counter.setText((subjects.length?1+Math.floor(offset/size):0)+' / '+Math.ceil(subjects.length/size))
-      prev.disabled=offset===0
-      next.disabled=offset+size>=subjects.length
-      for(const [i,f] of subjects.slice(offset,offset+size).entries()){
+      for(const [i,f] of subjects.entries()){
         const card=button(rail,f.basename,null,e=>open(f,e),'lq-card')
-        const cover=m.getFileCache(f)?.frontmatter?.cover
+        const cover=covers[i]
         const src=typeof cover==='string'&&cover&&m.getFirstLinkpathDest(cover.replace(/^!?\[\[|\]\]$/g,'').split('|')[0],f.path)
         const art=card.createDiv('lq-art')
         if(src&&/^(png|jpe?g|webp|avif)$/i.test(src.extension)){
-          art.style.backgroundImage='url('+JSON.stringify(v.getResourcePath(src))+')'
+          art.createEl('img',{attr:{src:v.getResourcePath(src),alt:'',decoding:'async',loading:i<8?'eager':'lazy',draggable:'false'}})
         }else{
-          art.style.setProperty('--h',[180,28,149,225,320,49][(i+offset)%6])
+          art.style.setProperty('--h',[180,28,149,225,320,49][i%6])
           art.createSpan({text:f.basename.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()})
         }
         card.createSpan({text:display(f.basename),cls:'lq-caption'})
       }
+      rail.scrollLeft=x
+      measure()
     }
-    const observer=new ResizeObserver(([entry])=>{
-      const width=entry.contentRect.width
-      if(!width)return
-      const n=width>720?4:width>510?3:width>295?2:1
-      if(size!==n){size=n;offset=Math.floor(offset/n)*n;showPage()}
-    })
+    const observer=new ResizeObserver(measure)
     observer.observe(rail)
     const today=f=>new Date(f.stat.mtime).toDateString()===now.toDateString()
     function showNotes(){
@@ -363,7 +448,7 @@ module.exports=class Liquid extends Plugin{
         else first?.focus()
       }
     }
-    root.dispose=()=>{observer.disconnect();clearTimeout(timer)}
+    root.dispose=()=>{observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer)}
     root.refresh=()=>{
       if(revision===this.revision)return
       now=new Date()
@@ -384,7 +469,7 @@ module.exports=class Liquid extends Plugin{
       while(prefix.length&&!c.folders.every(path=>path===prefix.join('/')||path.startsWith(prefix.join('/')+'/')))prefix.pop()
       const library=prefix.length?files.filter(f=>f.path.startsWith(prefix.join('/')+'/')&&!subjects.includes(f)):[]
       branches=[...subjects,...library].map(f=>branch(f,lookup))
-      turn(0);filter();showNotes()
+      showPage();filter();showNotes()
       revision=this.revision
     }
     root.refresh()
