@@ -22,6 +22,8 @@ Liquid Obsidian brings [Liquid Code](https://github.com/Nicolas-Prn/liquid-code)
 | :---: | :---: |
 | ![Light dashboard with topics and pinned notes](docs/images/light.png) | ![Dark dashboard with topics and pinned notes](docs/images/dark.png) |
 
+Light mode uses the colours of [Ayu Light](https://github.com/ayu-theme/vscode-ayu), dark mode those of Dark 2026, the default dark theme of [VS Code](https://github.com/microsoft/vscode): interface, links, headings and code blocks. A community theme keeps its own colours. Turn off **Couleurs** to return to those of Obsidian.
+
 These previews use a fictional vault and a simulated desktop backdrop. The dashboard interface is in French.
 
 ### In the Dock
@@ -64,6 +66,7 @@ The dashboard uses Obsidian’s local metadata cache. It leaves the original not
 | Setting | Default | What it controls |
 | --- | --- | --- |
 | Transparence | 50 | Tint from 0 to 100. Higher values let more of the desktop through. |
+| Couleurs | On, unless a community theme is set | Ayu Light by day, Dark 2026 by night. |
 | Icône du Dock | On | Follows the system appearance on macOS, independently of window transparency. |
 | Réappliquer après les mises à jour | On after enabling glass | Checks for new desktop packages while the plugin runs and at startup. |
 | Prénom | Empty | Optional name in the greeting. |
@@ -118,5 +121,7 @@ node --test test_dock.cjs
 ```
 
 If an update changes the window layout, [open an issue](https://github.com/Nicolas-Prn/liquid-obsidian/issues) with your Obsidian and macOS versions. Remove private paths and note titles before sharing logs.
+
+The palettes come from Ayu and VS Code, both under the MIT licence, with some greys adjusted for reading on glass.
 
 Liquid Obsidian is an independent project. It is unaffiliated with Obsidian or Apple.
