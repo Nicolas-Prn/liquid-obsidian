@@ -1,7 +1,8 @@
 # Releases
 
-## Unreleased
+## 1.5.0
 
+- Let more of the desktop through at night, in the note and in the right panels.
 - Draw the covers of Simple Banner from edge to edge, under a header of glass, without their frame and inner shadow. They end in the glass instead of in a white or black veil.
 - Make links work again while editing a note with a cover, with Obsidian 1.16 and Simple Banner.
 - Fold the linked mentions under a note each time it opens. A setting turns this off.
