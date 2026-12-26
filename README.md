@@ -67,6 +67,7 @@ The dashboard uses Obsidian’s local metadata cache. It leaves the original not
 | --- | --- | --- |
 | Transparence | 50 | Tint from 0 to 100. Higher values let more of the desktop through. |
 | Couleurs | On, unless a community theme is set | Ayu Light by day, Dark 2026 by night. |
+| Mentions liées repliées | On | Folds the linked mentions under a note each time it opens. |
 | Icône du Dock | On | Follows the system appearance on macOS, independently of window transparency. |
 | Réappliquer après les mises à jour | On after enabling glass | Checks for new desktop packages while the plugin runs and at startup. |
 | Prénom | Empty | Optional name in the greeting. |

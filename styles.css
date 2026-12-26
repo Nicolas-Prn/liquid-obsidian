@@ -160,3 +160,50 @@ body.liq.liq-colors.theme-dark { --lg: 21 22 23; }
 
 .liq-colors.theme-light .lq { --ink: #33383d; --dim: #646c75; --accent: #c96a08; }
 .liq-colors.theme-dark .lq { --ink: #e4e6e7; --dim: #9b9d9f; --accent: #48a0c7; }
+
+/* Covers of Simple Banner: the picture itself fades, so the glass shows through. Its Fade setting still empties these two variables. */
+body:is(.theme-light,.theme-dark){--sb-mask:linear-gradient(180deg,#000 15%,#000000d9 32%,#0000008c 52%,#00000040 70%,#00000012 86%,transparent 98%);--sb-mask-webkit:var(--sb-mask)}
+div.simple-banner:after{background:none}
+div.simple-banner:before,div.simple-banner>video{-webkit-mask-image:var(--sb-mask);mask-image:var(--sb-mask)}
+
+/* Under a note: linked mentions, and the footer of Smart Connections. */
+.embedded-backlinks{
+  --lq-row:color-mix(in srgb,var(--text-normal) 5%,transparent);
+  --lq-edge:color-mix(in srgb,var(--text-normal) 9%,transparent);
+  --search-result-background:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;border-top-color:var(--lq-edge);
+}
+.embedded-backlinks .backlink-pane>.tree-item-self>:is(.collapse-icon,.sc-footer-connections-icon){display:none}
+.embedded-backlinks .backlink-pane>.tree-item-self:before{
+  content:'';flex:none;width:13px;height:13px;background:currentColor;opacity:.65;transition:transform .12s;
+  -webkit-mask:var(--lq-chevron) center/contain no-repeat;mask:var(--lq-chevron) center/contain no-repeat;
+  --lq-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.embedded-backlinks .backlink-pane>.tree-item-self.is-collapsed:before{transform:rotate(-90deg)}
+.embedded-backlinks .backlink-pane>.tree-item-self{align-items:center;gap:7px;margin:0;padding:7px 8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text-muted)}
+.embedded-backlinks .backlink-pane>.tree-item-self:hover{background:var(--lq-row);color:var(--text-normal)}
+.embedded-backlinks .tree-item-flair{padding:0;background:none;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--text-faint)}
+.embedded-backlinks:not(:has(.backlink-pane>.tree-item-self:not(.is-collapsed)))>.nav-header{display:none}
+.embedded-backlinks .search-result-file-title{padding-block:5px;border-radius:8px;font-size:13.5px;color:var(--text-normal)}
+.embedded-backlinks .search-result-file-title:hover{background:var(--lq-row)}
+.embedded-backlinks .search-result-file-matches{margin:2px 0 8px;border:0;border-radius:10px;background:var(--lq-row);box-shadow:none;overflow:hidden}
+.embedded-backlinks .search-result-file-match{padding:7px 12px;border:0;background:none;font-size:12.5px;line-height:1.5;color:var(--text-muted)}
+.embedded-backlinks .search-result-file-match+.search-result-file-match{box-shadow:inset 0 1px var(--lq-edge)}
+.embedded-backlinks .search-result-file-match:hover{background:var(--lq-row);color:var(--text-normal)}
+.embedded-backlinks .search-result-file-matched-text{background:none;color:var(--text-accent)}
+
+/* Obsidian reserves room to scroll past the end under its own panel. With a second panel, that room goes below both. */
+.markdown-source-view.mod-cm6 .cm-sizer.has-backlinks:has(>.embedded-backlinks .connections-footer-view){grid-template-rows:[title] auto [properties] auto [text] auto [backlinks] auto 1fr}
+.markdown-source-view.mod-cm6 .cm-sizer.has-backlinks:has(>.embedded-backlinks .connections-footer-view)>.embedded-backlinks:not(:has(.connections-footer-view)){min-height:0}
+.markdown-source-view.mod-cm6 .cm-sizer.has-backlinks:has(>.embedded-backlinks .connections-footer-view)>.embedded-backlinks:has(.connections-footer-view){min-height:calc(var(--editor-bottom-space) - var(--backlinks-gap))}
+.embedded-backlinks .connections-footer-view .connections-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:2px 10px;padding:4px 0 0}
+.embedded-backlinks .connections-footer-view .sc-result{min-width:0;margin:0;padding:0;border-radius:9px;font-size:13.5px;line-height:1.35;overflow:hidden}
+.embedded-backlinks .connections-footer-view .sc-result:not(.sc-collapsed){grid-column:1/-1;background:var(--lq-row)}
+.embedded-backlinks .connections-footer-view .sc-result:hover{background:var(--lq-row)}
+.embedded-backlinks .connections-footer-view .sc-result>.header{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 8px}
+.embedded-backlinks .connections-footer-view .sc-result>.header>.svg-icon{flex:none;width:12px;height:12px;margin:0;color:var(--text-faint)}
+.embedded-backlinks .connections-footer-view .sc-result a.sc-result-file-title{display:flex;flex:1;min-width:0;align-items:center;gap:6px;color:var(--text-normal)}
+.embedded-backlinks .connections-footer-view .sc-result a.sc-result-file-title>.sc-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit;font-weight:450;text-decoration:none}
+.embedded-backlinks .connections-footer-view .sc-result a.sc-result-file-title>.sc-score{order:1;height:auto;margin:0 0 0 auto;padding:0;background:none;font-size:11.5px;font-weight:400;line-height:inherit;font-variant-numeric:tabular-nums;color:var(--text-faint)}
+.embedded-backlinks .connections-footer-view .sc-result:hover a.sc-result-file-title{color:var(--text-accent)}
+.embedded-backlinks .connections-footer-view .sc-result>ul{margin:0;padding:0 14px 10px 26px;list-style:none;font-size:13px;color:var(--text-muted)}

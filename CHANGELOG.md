@@ -1,5 +1,11 @@
 # Releases
 
+## Unreleased
+
+- Fade the covers of Simple Banner into the glass instead of into a white or black veil.
+- Fold the linked mentions under a note each time it opens. A setting turns this off.
+- Give the panels under a note one quiet look: linked mentions, and the footer of Smart Connections in two columns.
+
 ## 1.4.0
 
 - Use the colours of Ayu Light by day and of Dark 2026, from VS Code, by night. A setting turns them off, and a community theme keeps its own.

@@ -22,6 +22,9 @@ module.exports=class Liquid extends Plugin{
     this.colors()
     this.registerEvent(this.app.workspace.on('window-open',(_,win)=>this.colors(win)))
     this.register(()=>this.colors(null))
+    this.folded=new WeakMap()
+    for(const name of ['file-open','layout-change'])this.registerEvent(this.app.workspace.on(name,()=>this.fold()))
+    this.app.workspace.onLayoutReady(()=>this.fold())
     this.revision=0
     this.raw=new WeakSet()
     this.windows=new Map()
@@ -41,6 +44,12 @@ module.exports=class Liquid extends Plugin{
           .addToggle(t=>t.setValue(document.body.hasClass('liq-colors')).onChange(value=>{
             plugin.cfg.palette=value
             plugin.colors()
+            plugin.saveData(plugin.cfg)
+          }))
+        new Setting(el).setName('Mentions liées repliées')
+          .setDesc('Referme le panneau sous la note à chaque ouverture. Un clic le rouvre.')
+          .addToggle(t=>t.setValue(plugin.cfg.fold!==false).onChange(value=>{
+            plugin.cfg.fold=value
             plugin.saveData(plugin.cfg)
           }))
         if(process.platform==='darwin'){
@@ -191,6 +200,15 @@ module.exports=class Liquid extends Plugin{
     if(win)docs.add(win.document)
     this.app.workspace.iterateAllLeaves(leaf=>docs.add(leaf.view.containerEl.ownerDocument))
     for(const doc of docs)doc.body.toggleClass('liq-colors',on)
+  }
+  // Obsidian has no default for this panel. Once per note opened, then the reader decides.
+  fold(){
+    this.app.workspace.iterateAllLeaves(({view})=>{
+      const panel=view.backlinks, path=view.file?.path
+      if(!path||!panel?.setBacklinkCollapsed||this.folded.get(panel)===path)return
+      this.folded.set(panel,path)
+      if(this.cfg.fold!==false)panel.setBacklinkCollapsed(true)
+    })
   }
   tint(win){
     win.document.body.style.setProperty('--clarity',this.cfg.clarity/100)
