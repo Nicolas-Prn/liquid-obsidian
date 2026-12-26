@@ -3,8 +3,9 @@
 ## Unreleased
 
 - Fade the covers of Simple Banner into the glass instead of into a white or black veil.
+- Make links work again while editing a note with a cover, with Obsidian 1.16 and Simple Banner.
 - Fold the linked mentions under a note each time it opens. A setting turns this off.
-- Match the panels around the note to Liquid Code: a much lighter veil, so the backdrop keeps its colour, and a deep navy ink by day or a brighter one by night.
+- Bring the panels around the note closer to Liquid Code: a lighter veil, so the backdrop keeps its colour, and a navy ink by day or a brighter one by night.
 - Give the panels under a note one quiet look: linked mentions, and the footer of Smart Connections in two columns.
 
 ## 1.4.0
